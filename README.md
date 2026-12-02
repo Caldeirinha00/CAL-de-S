@@ -1,4 +1,4 @@
-# 🚀 YT Auto Sandbox — Criador Automático de Vídeos Curtos
+# 🚀 Criador Automático Local de Shorts
 
 ![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)
 ![GPU](https://img.shields.io/badge/Local%20AI-NVIDIA%20RTX%20%7C%20Cloud-76B900?logo=nvidia&logoColor=white)
