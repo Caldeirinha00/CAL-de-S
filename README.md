@@ -1,13 +1,22 @@
-# Criador Automático de Vídeos Curtos (YouTube Shorts / TikTok / Reels)
+# 🚀 YT Auto Sandbox — Criador Automático de Vídeos Curtos
 
-Este programa cria **vídeos verticais completos sozinho**, do início ao fim:
-1. **Escreve uma história curiosa e envolvente** (em inglês, estilo documentário rápido).
-2. **Cria as animações e vídeos 3D** (usando a placa gráfica do teu computador para qualidade máxima, ou pela internet em modo rápido).
-3. **Grava uma voz natural** de narrador, junta música de suspense e efeitos sonoros nos cortes.
-4. **Coloca legendas grandes e animadas** sincronizadas palavra por palavra.
-5. **Entrega o vídeo pronto a publicar** na pasta `media`.
+![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python&logoColor=white)
+![GPU](https://img.shields.io/badge/Local%20AI-NVIDIA%20RTX%20%7C%20Cloud-76B900?logo=nvidia&logoColor=white)
+![TTS](https://img.shields.io/badge/Voice-Kokoro%20%7C%20ElevenLabs-purple)
+![Format](https://img.shields.io/badge/Format-Shorts%20%7C%20TikTok%20%7C%20Reels-ff0050)
 
-Não precisas de saber programar nem de mexer em código para usar. Segue apenas este guia.
+Pipeline automatizado para criar **vídeos verticais completos (9:16)** do início ao fim — do guião ao vídeo final com narração, efeitos sonoros e legendas animadas:
+
+| Etapa | O que faz |
+| :--- | :--- |
+| **1. Guião IA** | Escreve uma história curiosa e envolvente (com rotação automática de chaves Gemini). |
+| **2. Visuais 3D / IA** | Gera animações na tua placa gráfica NVIDIA (`LOCAL_VIDEO_ENABLED=true`) ou em modo rápido cloud (`false`). |
+| **3. Áudio & SFX** | Grava voz natural (**Kokoro** local gratuito ou **ElevenLabs**), música de suspense e efeitos sonoros nos cortes. |
+| **4. Legendas & Exportação** | Adiciona legendas sincronizadas palavra por palavra (**Faster-Whisper**) e exporta para `media/final_output.mp4`. |
+
+Não precisas de saber programar para usar — segue apenas este guia.
+
+> **📦 Primeira vez a clonar do GitHub?** Copia o ficheiro modelo `.env.example` para `.env` (`Copy-Item .env.example .env` no PowerShell) antes de começar e segue a secção **6. Instalação num Computador Novo** lá em baixo.
 
 ---
 
