@@ -30,7 +30,7 @@ Depois de configurado pela primeira vez, só tens de fazer isto sempre que quise
 4. Copia e cola o comando abaixo na janela preta/azul que abriu e carrega na tecla **Enter**:
 
 ```powershell
-.\scripts\.venv\Scripts\python.exe .\scripts\run_all.py
+cd pasta\onde\esta\o\projeto ; .\scripts\.venv\Scripts\python.exe .\scripts\run_all.py
 ```
 
 5. **Aguarda até terminar:**
