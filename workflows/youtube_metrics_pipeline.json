@@ -1,0 +1,162 @@
+{
+  "name": "YouTube Shorts Metrics & 24h Index Evaluator",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "node-daily-trigger",
+      "name": "Disparo Diario (Analise de Metricas)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.googleapis.com/youtube/v3/channels?part=contentDetails&mine=true",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {}
+      },
+      "id": "node-get-channel",
+      "name": "1. Obter Canal e Uploads Playlist",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails&maxResults=25&playlistId={{ $json.items[0].contentDetails.relatedPlaylists.uploads }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {}
+      },
+      "id": "node-get-recent-videos",
+      "name": "2. Listar Ultimos Videos Publicados",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extrai IDs e calcula a idade de cada video para filtrar 24h-48h e 7 dias\nconst items = $input.first().json.items || [];\nconst now = new Date();\nconst analyzed = [];\n\nfor (const item of items) {\n  const publishedAt = new Date(item.snippet.publishedAt);\n  const ageHours = (now - publishedAt) / (1000 * 60 * 60);\n  const videoId = item.contentDetails.videoId;\n  \n  analyzed.push({\n    json: {\n      videoId: videoId,\n      title: item.snippet.title,\n      publishedAt: item.snippet.publishedAt,\n      ageHours: Math.round(ageHours),\n      is24hCohort: (ageHours >= 20 && ageHours <= 54),\n      is7dCohort: (ageHours >= 144 && ageHours <= 192)\n    }\n  });\n}\n\nreturn analyzed;"
+      },
+      "id": "node-filter-cohorts",
+      "name": "3. Filtrar Coortes (24h-48h e 7 Dias)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        820,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://www.googleapis.com/youtube/v3/videos?part=statistics&id={{ $json.videoId }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "options": {}
+      },
+      "id": "node-get-stats",
+      "name": "4. Recolher Views, Likes e Comentarios",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Calcula o Indice24h = views_24h / mediana(ultimos 10 videos)\nconst items = $input.all();\nconst results = [];\n\n// Extrai views de todos os videos analisados\nconst viewsList = items.map(i => parseInt(i.json.items[0]?.statistics?.viewCount || '0', 10)).filter(v => v > 0);\nviewsList.sort((a, b) => a - b);\n\nlet medianViews = 100;\nif (viewsList.length > 0) {\n  const mid = Math.floor(viewsList.length / 2);\n  medianViews = (viewsList.length % 2 !== 0) ? viewsList[mid] : (viewsList[mid - 1] + viewsList[mid]) / 2.0;\n}\n\nfor (const item of items) {\n  const stats = item.json.items[0]?.statistics || {};\n  const views = parseInt(stats.viewCount || '0', 10);\n  const likes = parseInt(stats.likeCount || '0', 10);\n  const ratio = medianViews > 0 ? (views / medianViews) : 1.0;\n  \n  let decision = 'NEUTRO';\n  if (ratio >= 1.2) {\n    decision = 'ESCALAR (Vencedor Editorial: Produzir Variacoes do Gancho e Sequela)';\n  } else if (ratio < 0.8) {\n    decision = 'CORRIGIR GANCHO (Rever Primeiros 3s e Curiosity Gap no Proximo Lote)';\n  }\n  \n  results.push({\n    json: {\n      videoId: item.json.items[0]?.id,\n      views: views,\n      likes: likes,\n      medianBaseline: medianViews,\n      indice24h: Math.round(ratio * 100) / 100,\n      decisaoEditorial: decision,\n      timestamp: new Date().toISOString()\n    }\n  });\n}\n\nreturn results;"
+      },
+      "id": "node-calc-index",
+      "name": "5. Calcular Indice24h e Decisao Editorial",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1260,
+        380
+      ]
+    }
+  ],
+  "connections": {
+    "node-daily-trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Obter Canal e Uploads Playlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-get-channel": {
+      "main": [
+        [
+          {
+            "node": "2. Listar Ultimos Videos Publicados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-get-recent-videos": {
+      "main": [
+        [
+          {
+            "node": "3. Filtrar Coortes (24h-48h e 7 Dias)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-filter-cohorts": {
+      "main": [
+        [
+          {
+            "node": "4. Recolher Views, Likes e Comentarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-get-stats": {
+      "main": [
+        [
+          {
+            "node": "5. Calcular Indice24h e Decisao Editorial",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

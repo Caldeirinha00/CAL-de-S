@@ -1,0 +1,63 @@
+{
+  "10": {
+    "inputs": {
+      "ckpt_name": "wan2.1_t2v_1.3B_bf16.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple"
+  },
+  "11": {
+    "inputs": {
+      "width": 544,
+      "height": 960,
+      "length": 49,
+      "batch_size": 1
+    },
+    "class_type": "EmptyWanVideoLatent"
+  },
+  "12": {
+    "inputs": {
+      "text": "%POSITIVE_PROMPT%, high frame rate, smooth cinematic motion, vertical 9:16",
+      "clip": ["10", 1]
+    },
+    "class_type": "CLIPTextEncode"
+  },
+  "13": {
+    "inputs": {
+      "text": "%NEGATIVE_PROMPT%, static image, jerky motion, artifacts, blur",
+      "clip": ["10", 1]
+    },
+    "class_type": "CLIPTextEncode"
+  },
+  "14": {
+    "inputs": {
+      "seed": 100,
+      "steps": 20,
+      "cfg": 6.0,
+      "sampler_name": "uni_pc",
+      "scheduler": "normal",
+      "denoise": 1.0,
+      "model": ["10", 0],
+      "positive": ["12", 0],
+      "negative": ["13", 0],
+      "latent_image": ["11", 0]
+    },
+    "class_type": "KSampler"
+  },
+  "15": {
+    "inputs": {
+      "samples": ["14", 0],
+      "vae": ["10", 2]
+    },
+    "class_type": "VAEDecode"
+  },
+  "16": {
+    "inputs": {
+      "frame_rate": 16,
+      "loop_count": 0,
+      "filename_prefix": "yt_wan_scene",
+      "format": "video/h264-mp4",
+      "images": ["15", 0]
+    },
+    "class_type": "VHS_VideoCombine"
+  }
+}

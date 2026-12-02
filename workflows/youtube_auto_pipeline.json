@@ -1,0 +1,389 @@
+{
+  "name": "YouTube Shorts Editorial AI Pipeline (Async + Human Gate + Synthetic Disclosure)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "node-manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        140,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 2
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-trigger",
+      "name": "Cron (3x/semana)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        140,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "param-topic",
+              "name": "topic",
+              "value": "What if an iron asteroid hit a neutron star?",
+              "type": "string"
+            },
+            {
+              "id": "param-angle",
+              "name": "angle",
+              "value": "Relativistic tidal shredding and instantaneous gamma flash",
+              "type": "string"
+            },
+            {
+              "id": "param-why-new",
+              "name": "why_new",
+              "value": "Explains gravitational time dilation stopping the clock before the crash",
+              "type": "string"
+            },
+            {
+              "id": "param-duration",
+              "name": "duration",
+              "value": 30,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-topic-queue",
+      "name": "1. Fila de Topicos (Brief Unico)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        380,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:5005/generate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"topic\": \"{{ $json.topic }}\",\n  \"angle\": \"{{ $json.angle }}\",\n  \"why_new\": \"{{ $json.why_new }}\",\n  \"duration\": {{ $json.duration }}\n}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "node-dispatch-job",
+      "name": "2. Disparar Job Assincrono",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 10,
+        "unit": "seconds"
+      },
+      "id": "node-wait-poll",
+      "name": "Wait (10s Polling)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        420
+      ],
+      "webhookId": "poll-wait-token"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=http://host.docker.internal:5005/status/{{ $('2. Disparar Job Assincrono').item.json.job_id }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "node-poll-status",
+      "name": "3. Consultar /status/:id",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1020,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-is-done",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "done",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-check-done",
+      "name": "Job Concluido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "webhook",
+        "webhookSuffix": "approve-upload"
+      },
+      "id": "node-human-gate",
+      "name": "4. Portao Humano (Revisao Editorial)",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        340
+      ],
+      "webhookId": "yt-human-approval-gate"
+    },
+    {
+      "parameters": {
+        "fileSelector": "/media/final_output.mp4"
+      },
+      "id": "node-read-media",
+      "name": "Carregar Ficheiro de Video",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/upload/youtube/v3/videos?part=snippet,status&uploadType=multipart",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "snippet",
+              "value": "={\n  \"title\": \"{{ $('3. Consultar /status/:id').item.json.title }}\",\n  \"description\": \"{{ $('3. Consultar /status/:id').item.json.description }}\",\n  \"tags\": {{ JSON.stringify($('3. Consultar /status/:id').item.json.tags) }},\n  \"categoryId\": \"28\"\n}"
+            },
+            {
+              "name": "status",
+              "value": "{\n  \"privacyStatus\": \"private\",\n  \"containsSyntheticMedia\": true,\n  \"selfDeclaredMadeForKids\": false\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-youtube-synthetic-upload",
+      "name": "5. YouTube Insert (containsSyntheticMedia: true)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1900,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "log-video-id",
+              "name": "video_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "log-title",
+              "name": "title",
+              "value": "={{ $('3. Consultar /status/:id').item.json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "log-hook-pattern",
+              "name": "hook_pattern",
+              "value": "={{ $('3. Consultar /status/:id').item.json.hook_pattern }}",
+              "type": "string"
+            },
+            {
+              "id": "log-structure-id",
+              "name": "structure_id",
+              "value": "={{ $('3. Consultar /status/:id').item.json.structure_id }}",
+              "type": "string"
+            },
+            {
+              "id": "log-status",
+              "name": "upload_status",
+              "value": "uploaded_private_synthetic_disclosed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-audit-log",
+      "name": "6. Registar Auditoria e Metadados",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2120,
+        340
+      ]
+    }
+  ],
+  "connections": {
+    "node-manual-trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Fila de Topicos (Brief Unico)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-schedule-trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Fila de Topicos (Brief Unico)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-topic-queue": {
+      "main": [
+        [
+          {
+            "node": "2. Disparar Job Assincrono",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-dispatch-job": {
+      "main": [
+        [
+          {
+            "node": "Wait (10s Polling)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-wait-poll": {
+      "main": [
+        [
+          {
+            "node": "3. Consultar /status/:id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-poll-status": {
+      "main": [
+        [
+          {
+            "node": "Job Concluido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-check-done": {
+      "main": [
+        [
+          {
+            "node": "4. Portao Humano (Revisao Editorial)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait (10s Polling)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-human-gate": {
+      "main": [
+        [
+          {
+            "node": "Carregar Ficheiro de Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-read-media": {
+      "main": [
+        [
+          {
+            "node": "5. YouTube Insert (containsSyntheticMedia: true)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "node-youtube-synthetic-upload": {
+      "main": [
+        [
+          {
+            "node": "6. Registar Auditoria e Metadados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

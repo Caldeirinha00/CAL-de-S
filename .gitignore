@@ -1,0 +1,21 @@
+# Secrets and environment
+.env
+*.key
+*.pem
+
+# Python / Virtualenv / Caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.log
+
+# Local models
+scripts/models/
+
+# Generated runs and media outputs
+runs/
+media/*
+!media/.gitkeep
